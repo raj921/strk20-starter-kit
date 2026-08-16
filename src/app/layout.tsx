@@ -1,38 +1,29 @@
-import type { Metadata } from 'next'
-import { Inter, Space_Mono } from 'next/font/google'
-import './globals.css'
+import type { Metadata } from "next";
+import { DM_Mono, Space_Grotesk } from "next/font/google";
+import "./globals.css";
 
-// Clean neutral grotesque for everything (matches the Uniswap reference); a mono
-// only for hex addresses / hashes.
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-body',
-  display: 'swap',
-})
-const spaceMono = Space_Mono({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-mono-ui',
-  display: 'swap',
-})
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const dmMono = DM_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: 'Shielded STRK · WalletAccountV6',
-  description: 'Shield, unshield and privately move STRK on Starknet with WalletAccountV6',
-}
+  title: "VeilOps · Private treasury control plane",
+  description: "A private STRK20 treasury workflow with visible policy intent.",
+};
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${inter.variable} ${spaceMono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={`${spaceGrotesk.variable} ${dmMono.variable}`}>
       <body>{children}</body>
     </html>
-  )
+  );
 }

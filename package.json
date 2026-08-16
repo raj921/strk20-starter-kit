@@ -1,16 +1,17 @@
 {
-  "name": "wallet_account_for_starknet",
+  "name": "veilops",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "tsc --noEmit",
+    "check:policy": "node scripts/check-treasury-policy.ts"
   },
   "dependencies": {
-    "@starknet-io/get-starknet-discovery": "6.0.2",
-    "@starknet-io/get-starknet-wallet-standard": "6.0.2",
+    "@starknet-io/get-starknet-discovery": "6.0.4",
+    "@starknet-io/get-starknet-wallet-standard": "6.0.4",
     "next": "^16.0.8",
     "react": "19.2.1",
     "react-dom": "19.2.1",

@@ -1,16 +1,18 @@
 # STRK20 Privacy Integration Plan — VeilOps
 
-Generated 2026-08-15 by the `strk20-privacy-integration` skill. The repository is a fork of the STRK20 starter kit and already contains the starter wallet flows. Statuses below were checked during planning; re-verify drift-prone versions and wallet capabilities before building.
+Generated 2026-08-16 by the `strk20-privacy-integration` skill. The repository is a fork of the STRK20 starter kit. The VeilOps MVP code is implemented; the remaining manual checkpoint requires a funded privacy-enabled Sepolia wallet.
 
 ## 1. Project snapshot
 
-- Stack: Next.js 16, React 19, TypeScript, `starknet@10.4.0`, get-starknet discovery and wallet-standard 6.0.2, `@starknet-io/types-js@0.10.3`, Zustand, and a Cairo/Scarb echo-helper demo. No backend or server-side key manager was found. No test runner or Starknet Foundry test suite is present.
+- Stack: Next.js 16, React 19, TypeScript, `starknet@10.4.0`, get-starknet discovery and wallet-standard 6.0.4, `@starknet-io/types-js@0.10.3`, Zustand, CSS Modules, and a Cairo/Scarb echo-helper demo kept outside the VeilOps UI. A minimal server-side RPC proxy now exists; it does not manage accounts or keys. No test runner or Starknet Foundry test suite is present.
 - Relevant code:
   - Wallet discovery and connection: `src/app/components/client/WalletHandle/SelectWallet.tsx:45-89`.
   - Wallet/account state: `src/app/components/Wallet/walletContext.tsx` and `src/app/components/client/provider/providerContext.ts:15-18`.
   - STRK20 transaction layer: `src/app/components/client/WalletHandle/WalletAccountV6Tag.tsx:191-237`.
   - Existing shield, unshield, private self-transfer, and balance actions: `src/app/components/client/WalletHandle/WalletAccountV6Tag.tsx:284-329`.
-  - Provider and token configuration: `src/utils/constants.ts:7-15`; the Alchemy key is read from `NEXT_PUBLIC_PROVIDER_URL`.
+  - Provider and token configuration: `src/utils/constants.ts`; the client uses `/api/starknet-rpc`, whose upstream is `STARKNET_SEPOLIA_RPC_URL`.
+  - Server-side RPC boundary: `src/app/api/starknet-rpc/route.ts` validates and forwards same-origin JSON-RPC without logging request payloads.
+  - Treasury policy model and evaluator: `src/features/treasury/policy.ts`; native self-check: `scripts/check-treasury-policy.ts`.
   - Demo-only `privacy_invoke` helper: `cairo/src/lib.cairo:18-89`; it only echoes tokens and is not a VeilOps treasury contract.
 - Privacy goal from the interview: keep contributor-level grant recipients, amounts, and shielded treasury operations private inside STRK20 while publishing aggregate authorized/spent/remaining budget accountability and enabling scoped auditor evidence. The app must not claim to hide public deposit/withdrawal legs, pool interaction, or timing.
 - Environment: Sepolia first for development, then Starknet mainnet (`SN_MAIN`) for the sprint demo. Ready is the primary privacy-enabled wallet to test; Xverse remains a re-check item. The app is a normal user-wallet dapp, not a backend-managed account or wallet provider.
@@ -35,28 +37,28 @@ VeilOps provides confidentiality for operational transfers, not absolute anonymi
 ## 4. Prerequisites & versions
 
 - Keep `starknet@10.4.0` or a later explicitly pinned version that still exposes the required `WalletAccountV6` STRK20 methods.
-- Upgrade `@starknet-io/get-starknet-discovery` and `@starknet-io/get-starknet-wallet-standard` from 6.0.2 to the current `next` pin verified during planning: 6.0.4. Re-check before installation because these packages move on the `next` tag.
+- `@starknet-io/get-starknet-discovery` and `@starknet-io/get-starknet-wallet-standard` are pinned to the re-verified 6.0.4 release. The freshness check found 6.0.4 on the `next` channel.
 - Keep `@starknet-io/types-js@0.10.3` unless the Wallet API guide requires a compatible newer stable version.
 - Test wallet: Ready extension. Validate capability with a version/spec query, not with a balance read.
-- RPC: create an Alchemy Starknet key and store only the key in an uncommitted `.env.local` as `NEXT_PUBLIC_PROVIDER_URL`. `src/utils/constants.ts` constructs the mainnet and Sepolia RPC URLs; never commit the key.
+- RPC: create a Sepolia Alchemy endpoint and store its complete URL only in an uncommitted `.env.local` as `STARKNET_SEPOLIA_RPC_URL`. The server route consumes it; the browser only sees `/api/starknet-rpc`. Never commit the key.
 - Pool: Starknet mainnet STRK20 pool `0x040337b1af3c663e86e333bab5a4b28da8d4652a15a69beee2b677776ffe812a`.
 - No Cairo helper is a prerequisite for Phase 1. The existing `cairo/src/lib.cairo` echo contract is a learning/demo artifact and must not be presented as the VeilOps policy contract.
 
-## 5. Phase 1 — first shielded flow (buildable now)
+## 5. Phase 1 — first shielded flow 🟡 code complete 2026-08-16; Ready manual check pending
 
-1. Re-verify the current WalletAccount guide and package pins, then upgrade the two get-starknet packages in `package.json` to the verified explicit versions. Keep the Alchemy key in `.env.local` only.
-2. Harden `src/app/components/client/WalletHandle/SelectWallet.tsx`: connect through `WalletAccountV6`, detect STRK20 capability through the supported Wallet API version/spec, and show a clear unsupported-wallet state. Do not call `strk20Balances([])` as feature detection.
-3. Keep the existing transaction boundary in `src/app/components/client/WalletHandle/WalletAccountV6Tag.tsx:191-237`, but replace fixed demo-only copy and amounts with a small operator flow that clearly labels the two public deposit steps, pool-fee uncertainty, and note-maturity delay where relevant.
-4. Use the existing shield and private-transfer paths as the first working slice. Add unshield only as an explicit public exit action. Balance reads remain user-initiated and consented.
-5. Verify on Sepolia with Ready and the wallet test dapp. The first manual checkpoint is: connect, confirm capability handling, shield a small amount, wait for the note to mature when required, execute a private self-transfer or prepared recipient transfer, and show the resulting receipt without exposing keys or notes to the app.
+1. Re-verify the current WalletAccount guide and package pins, then pin the two get-starknet packages in `package.json` to 6.0.4. Keep the Alchemy URL in `.env.local` only.
+2. Hardened `src/app/components/client/WalletHandle/SelectWallet.tsx`: it connects through `WalletAccountV6`, rejects Mainnet, checks `supportedWalletApi` for v0.10.3+, and keeps the no-MetaMask discovery configuration. It does not call `strk20Balances` as feature detection.
+3. Replaced the fixed demo surface in `src/app/components/client/WalletHandle/WalletAccountV6Tag.tsx` with VeilOps funding, consented balance refresh, policy-gated private transfer, and explicit public unshield actions. Deposit confirmation is named as a wallet approval followed by deposit.
+4. Added `src/app/api/starknet-rpc/route.ts` as a narrow same-origin server boundary and `src/utils/constants.ts` as a Sepolia-only client provider. Added request validation and a confirmation timeout with explorer fallback.
+5. Manual checkpoint pending: connect with Ready, confirm capability handling, fund a small Sepolia amount, wait for note maturity when required, refresh the wallet-mediated balance, approve a prepared recipient transfer, and verify the receipt without exposing keys or notes to the app.
 
-## 6. Phase 2 — VeilOps feature integration
+## 6. Phase 2 — VeilOps feature integration 🟡 code complete 2026-08-16; manual wallet check pending
 
-- Add a treasury dashboard around the existing wallet boundary. Keep wallet connection in `SelectWallet.tsx`; move treasury-specific policy and presentation out of the starter’s all-in-one `WalletAccountV6Tag.tsx` into planned modules under `src/features/treasury/`.
-- Model one narrow workflow: proposal with recipient, amount, purpose, cap, and expiry; second-operator approval; private grant transfer; aggregate public accountability; and one scoped auditor evidence view.
+- Added a treasury dashboard around the wallet boundary. Wallet connection stays in `SelectWallet.tsx`; typed treasury policy lives in `src/features/treasury/policy.ts`, while the product surface is rendered by the client console.
+- Implemented one narrow workflow: recipient, amount, purpose, sample cap, second-operator approval, private grant transfer, session aggregate budget, and explicit privacy-boundary copy.
 - Do not put recipient-level amounts, viewing keys, notes, proofs, or private evidence in a server database. A public view may expose commitment IDs and aggregate values, but it must not imply that those values prove more than the implementation actually proves.
 - Label privacy boundaries in the UI: private transfer details are wallet/pool-confidential, while deposits, withdrawals, timing, pool interaction, public commitments, and any app-side allocation remain visible as applicable.
-- Re-check pool fees, the two-prompt deposit flow, note maturity, and confirmation timeouts before finalizing UX. Treat a wallet submission timeout as submitted and preserve the explorer link for recovery.
+- The UI names the two-prompt deposit flow, avoids fee promises, treats confirmation timeout as submitted, and preserves the Sepolia explorer link for recovery.
 - For the mainnet demo, use tiny safe amounts and capture three successful pool-touching hashes in `strk20.json`; do not populate hashes until each transaction is independently verified as successful on mainnet.
 
 ## 7. Phase 3 — treasury helper or private allocation, tracked with entry criteria
@@ -68,10 +70,10 @@ VeilOps provides confidentiality for operational transfers, not absolute anonymi
 
 ## 8. Testing
 
-- Testnet-first: run the existing build and type checks, then use Sepolia with Ready before any mainnet transaction. The current repo has no test runner; add focused tests only after the app modules are extracted.
+- Testnet-first: the native policy check, TypeScript check, and production build are the headless gates; use Sepolia with Ready before any Mainnet transaction. The repo has no test framework; the policy logic has a framework-free Node/TypeScript self-check.
 - Manual Wallet API checks: wallet picker, supported-wallet detection, shield, private transfer to a registered recipient, unshield, consented balance read, rejection, unsupported wallet, stale/pending receipt, and retry/recovery.
 - Use the Ready extension and [the wallet test dapp](https://starknet-wallet-account.vercel.app/) to sanity-check WalletAccount behavior. A pure local devnet does not exercise the public pool, wallet privacy support, or proving path.
-- Mainnet acceptance: verify three succeeded transactions touched the canonical pool, record their hashes, verify any contract address independently, and only then update `strk20.json`.
+- Mainnet acceptance remains deferred: verify three succeeded transactions touched the canonical pool, record their hashes, verify any contract address independently, and only then update `strk20.json`.
 - Demo acceptance: a clean browser run shows the two-person policy, private grant flow, public aggregate view, and scoped auditor view in under three minutes without claiming that public deposits or timing are private.
 
 ## 9. Compliance & security notes
@@ -84,12 +86,12 @@ VeilOps provides confidentiality for operational transfers, not absolute anonymi
 
 ## 10. Open items to re-verify at build time
 
-- Current get-starknet `next` versions and compatibility with `starknet.js` 10.4.0; the freshness check found 6.0.4 while the starter kit pins 6.0.2.
+- Current get-starknet `next` versions and compatibility with `starknet.js` 10.4.0; the implementation currently pins the re-verified 6.0.4 packages.
 - Exact current WalletAccount method names and capability-detection behavior in the official guide.
 - Ready support on the chosen network, Xverse status, pool fee behavior, note maturity, and deposit-screening responses.
 - The chosen token and whether the first-party AVNU private-swap path fits the treasury allocation demo.
 - Whether VeilOps needs an audited team-owned policy/commitment helper or can keep the sprint MVP to wallet-mediated private transfers plus an explicitly non-cryptographic aggregate view.
-- Alchemy account/key creation, deploy target, public demo URL, and three verified mainnet transaction hashes.
+- Alchemy Sepolia account/key creation, Vercel environment configuration, public demo URL, and three verified Mainnet transaction hashes.
 - Before any helper or mainnet contract work: review ownership, audit scope, deployment plan, and rollback/failure behavior.
 
 ## 11. Links
